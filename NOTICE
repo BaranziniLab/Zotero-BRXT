@@ -1,7 +1,45 @@
-ZoteroAgent
+Zotero Library
 Copyright 2026 Baranzini Lab, University of California, San Francisco
 
 Licensed under the Apache License, Version 2.0.
 
 Built with the Biorouter BRXT adapter kit 1.0.1 (Apache-2.0), whose
 files are vendored under src/zoteroagent/_kit/ and tests/kit_testing/.
+
+Components
+
+This extension copies from, bundles, launches or depends on the components
+below, as each one's first line says. Each keeps its own copyright and licence.
+
+* FastMCP, version 4.2.3, installed as a dependency
+  https://github.com/PrefectHQ/fastmcp
+  Copyright: no copyright line recorded
+  Licence: Apache-2.0
+  Credit: Prefect
+  Python dependency (fastmcp>=4.0,<5, locked at 4.2.3): the MCP server framework the vendored adapter kit runs on
+
+* HTTPX, version 0.28.1, installed as a dependency
+  https://github.com/encode/httpx
+  Copyright © 2019, [Encode OSS Ltd](https://www.encode.io/).
+  Licence: BSD-3-Clause
+  Credit: Encode OSS Ltd
+  Python dependency (httpx>=0.28.1,<1, locked at 0.28.1): the HTTP client the vendored adapter kit sends every request with
+
+* Pydantic, version 2.13.4, installed as a dependency
+  https://github.com/pydantic/pydantic
+  Copyright (c) 2017 to present Pydantic Services Inc. and individual contributors.
+  Licence: MIT
+  Credit: Pydantic Services Inc. and individual contributors
+  Python dependency (pydantic>=2.11.7,<3, locked at 2.13.4): the vendored adapter kit declares its tool arguments with pydantic fields
+
+* MCP Python SDK, version 2.3.0, installed as a dependency
+  https://github.com/modelcontextprotocol/python-sdk
+  Copyright (c) 2024 Anthropic, PBC
+  Licence: MIT
+  Credit: Anthropic, PBC
+  Python dependency: the MCP types (mcp.types) the kit's tools return and annotate; FastMCP installs it
+
+Sources, data and services, and the people behind them: the "Provenance and
+credits" section of README.md.
+
+Curated and organized by Wanjun Gu, Baranzini Lab, UCSF.
