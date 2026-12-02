@@ -2,9 +2,9 @@
   "name": "zoteroagent",
   "display_name": "ZoteroAgent",
   "description": "Read Zotero libraries, collections, items and tags through the Zotero web API, and add items or collections with approval. Your key goes only to api.zotero.org.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "entry_point": "zoteroagent",
-  "repository": "https://github.com/BaranziniLab/ZoteroAgent",
+  "repository": "https://github.com/BaranziniLab/biorouter-zotero",
   "license": "Apache-2.0",
   "tools_count": 3,
   "env_vars": [
