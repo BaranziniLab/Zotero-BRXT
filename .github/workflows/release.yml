@@ -54,4 +54,4 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" \
             "dist/zoteroagent.brxt" "dist/zoteroagent-$VERSION.brxt" dist/SHA256SUMS \
-            --title "ZoteroAgent $RELEASE_TAG" --generate-notes --latest
+            --title "Zotero Library $RELEASE_TAG" --generate-notes --latest
