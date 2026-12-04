@@ -6,6 +6,11 @@
   "entry_point": "zoteroagent",
   "repository": "https://github.com/BaranziniLab/biorouter-zotero",
   "license": "Apache-2.0",
+  "credits": {
+    "origin": "in-house",
+    "line": "Made by the Baranzini Lab (Wanjun Gu, UCSF).",
+    "curated_by": "Curated and organized by Wanjun Gu, Baranzini Lab, UCSF."
+  },
   "tools_count": 3,
   "env_vars": [
     {
@@ -19,14 +24,14 @@
       "key": "ZOTERO_USER_ID",
       "required": false,
       "auto_propagate": true,
-      "description": "Your numeric Zotero user id, used in paths like /users/<id>/items",
+      "description": "Legacy setting. Supply your numeric Zotero user ID in the tool path.",
       "secret": false
     },
     {
       "key": "ZOTERO_GROUP_ID",
       "required": false,
       "auto_propagate": true,
-      "description": "A numeric Zotero group id, used in paths like /groups/<id>/items",
+      "description": "Legacy setting. Supply the numeric Zotero group ID in the tool path.",
       "secret": false
     },
     {
@@ -41,7 +46,7 @@
   "skills": [
     {
       "name": "zotero-citation-library",
-      "description": "How to call ZoteroAgent's tools to read a Zotero library."
+      "description": "Read a Zotero library and create items or collections with approval."
     }
   ]
 }

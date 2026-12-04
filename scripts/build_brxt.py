@@ -98,11 +98,27 @@ def _count_tools(root: Path, package: str) -> list[str]:
         sys.path.remove(str(root / "src"))
 
 
+def _check_source_path(root: Path, path: Path) -> None:
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        raise Refused("a source path is outside the repository.") from None
+    current = root
+    for part in relative.parts:
+        if part.startswith("."):
+            raise Refused(f"{relative.as_posix()} has a hidden or parent path component.")
+        current /= part
+        if current.is_symlink():
+            raise Refused(f"{current.relative_to(root).as_posix()} is a symbolic link.")
+
+
 def check(root: Path, previous: Optional[Path] = None, *, count_tools: bool = True) -> tuple[dict[str, Any], list[Path]]:
     """Run every rule and return the manifest and the files to bundle."""
 
     for filename in REQUIRED_FILES:
-        if not (root / filename).is_file():
+        path = root / filename
+        _check_source_path(root, path)
+        if not path.is_file():
             raise Refused(f"{filename} is missing.")
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
@@ -116,8 +132,17 @@ def check(root: Path, previous: Optional[Path] = None, *, count_tools: bool = Tr
         raise Refused(f"manifest version {version!r} is not X.Y.Z.")
     package = name.replace("-", "_")
     source = root / "src" / package
+    _check_source_path(root, source)
     if not source.is_dir():
         raise Refused(f"src/{package}/ is missing.")
+    _check_source_path(root, source / "_kit")
+    python_files = sorted(p for p in source.rglob("*.py") if "__pycache__" not in p.parts)
+    adapter = source / "adapter.json"
+    vendored_record = source / "_kit" / "vendored.json"
+    for path in [*python_files, adapter, vendored_record]:
+        _check_source_path(root, path)
+        if not path.is_file():
+            raise Refused(f"{path.relative_to(root)} is missing or is not a regular file.")
 
     init_text = (source / "__init__.py").read_text(encoding="utf-8") if (source / "__init__.py").is_file() else ""
     init_match = INIT_VERSION.search(init_text)
@@ -164,13 +189,20 @@ def check(root: Path, previous: Optional[Path] = None, *, count_tools: bool = Tr
             raise Refused(f"secret {key} must not be auto propagated from the machine.")
         declared[key] = item
 
+    record = json.loads(vendored_record.read_text(encoding="utf-8"))
+    for relative, digest in sorted((record.get("files") or {}).items()):
+        path = root / relative
+        _check_source_path(root, path)
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise Refused(f"vendored kit file {relative} was changed or removed. Vendor the kit again.")
+
     sys.path.insert(0, str(root / "src"))
     try:
         for cached in [m for m in sys.modules if m == package or m.startswith(package + ".")]:
             del sys.modules[cached]
         spec_module = importlib.import_module(f"{package}._kit.spec")
         kit_module = importlib.import_module(f"{package}._kit")
-        spec = spec_module.load_adapter_spec((source / "adapter.json").read_text(encoding="utf-8"))
+        spec = spec_module.load_adapter_spec(adapter.read_text(encoding="utf-8"))
     finally:
         sys.path.remove(str(root / "src"))
     if spec.id != name or spec.display_name != manifest["display_name"]:
@@ -194,25 +226,20 @@ def check(root: Path, previous: Optional[Path] = None, *, count_tools: bool = Tr
     if spec.kind == "tombstone" and env_vars:
         raise Refused("a tombstone declares no env_vars: it reads no credential and no setting.")
 
-    vendored_record = source / "_kit" / "vendored.json"
-    if not vendored_record.is_file():
-        raise Refused("src/<package>/_kit/vendored.json is missing. Run the kit's bin/vendor_kit.py.")
-    record = json.loads(vendored_record.read_text(encoding="utf-8"))
     if record.get("kit_version") != kit_module.KIT_VERSION:
         raise Refused("the vendored kit version does not match _kit/vendored.json.")
-    for relative, digest in sorted((record.get("files") or {}).items()):
-        path = root / relative
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            raise Refused(f"vendored kit file {relative} was changed or removed. Vendor the kit again.")
 
     skills_dir = root / "skills"
+    _check_source_path(root, skills_dir)
     found = sorted(p.parent.name for p in skills_dir.glob("*/SKILL.md")) if skills_dir.is_dir() else []
     declared_skills = sorted(s["name"] for s in manifest.get("skills") or [])
     if found != declared_skills:
         raise Refused(f"bundled skills {found} differ from the manifest's {declared_skills}.")
-    for skill in found:
-        if _frontmatter_name((skills_dir / skill / "SKILL.md").read_text(encoding="utf-8")) != skill:
-            raise Refused(f"skills/{skill}/SKILL.md must name itself {skill} in its frontmatter.")
+    skill_files = [skills_dir / skill / "SKILL.md" for skill in found]
+    for path in skill_files:
+        _check_source_path(root, path)
+        if not path.is_file() or _frontmatter_name(path.read_text(encoding="utf-8")) != path.parent.name:
+            raise Refused(f"{path.relative_to(root)} must be a file naming its skill in its frontmatter.")
 
     if previous is not None:
         with zipfile.ZipFile(previous) as archive:
@@ -257,15 +284,7 @@ def check(root: Path, previous: Optional[Path] = None, *, count_tools: bool = Tr
             raise Refused(f"the server does not list the kit tools {missing_kit_tools}.")
 
     files = [root / f for f in REQUIRED_FILES]
-    files += sorted(p for p in source.rglob("*.py") if "__pycache__" not in p.parts)
-    files += [source / "adapter.json", vendored_record]
-    files += [skills_dir / s / "SKILL.md" for s in found]
-    for path in files:
-        if path.is_symlink():
-            raise Refused(f"{path.relative_to(root)} is a symbolic link.")
-        relative = path.relative_to(root).as_posix()
-        if any(part.startswith(".") for part in Path(relative).parts):
-            raise Refused(f"{relative} is a hidden path.")
+    files += [*python_files, adapter, vendored_record, *skill_files]
     return manifest, files
 
 

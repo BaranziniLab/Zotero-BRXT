@@ -7,17 +7,18 @@ Read Zotero libraries, collections, items and tags through the Zotero web API, a
 Current version: **0.2.1**
 
 This is a Biorouter extension (a `.brxt` bundle) built on the BRXT adapter kit
-1.0.1. Install it from BAAM in Biorouter, or from a file:
+1.0.1. Install it from BAAM in Biorouter, or download `zoteroagent.brxt` from
+the release and install the file.
 
 ```bash
-biorouter extension install dist/zoteroagent.brxt
+biorouter extension install ./zoteroagent.brxt
 ```
 
 ## Tools
 
-- `zotero_status`: shows which targets are configured, their routes and which settings are present. It never shows a value and makes no network call.
-- `zotero_get`: reads from a target. It sends `GET`, or `POST` on routes declared as reads, and is marked read only, so Biorouter's Smart approval runs it without asking.
-- `zotero_write`: changes data on a declared write route. It is marked destructive, so Biorouter asks you before every call.
+- `zotero_status` shows the target, its routes and whether an API key is configured. It makes no network call.
+- `zotero_get` sends `GET` to the Zotero Web API. Biorouter's Smart approval runs it without asking.
+- `zotero_write` creates items or collections on the four routes below. Biorouter asks for approval before every call.
 
 ## Targets
 
@@ -25,26 +26,25 @@ biorouter extension install dist/zoteroagent.brxt
 | --- | --- | --- | --- | --- |
 | `zotero` | `https://api.zotero.org` | `ZOTERO_API_KEY` (header, optional) | GET `/**` | POST `/users/*/items`, POST `/users/*/collections`, POST `/groups/*/items`, POST `/groups/*/collections` |
 
+Put the numeric library ID in the path, for example `/users/123/items` or
+`/groups/123/collections`. For writes, pass a nonempty JSON array of new
+objects. Omit each object's top-level `key` and `version` fields.
+
 ## Settings
 
 | Variable | Required | Secret | Purpose |
 | --- | --- | --- | --- |
 | `ZOTERO_API_KEY` | no | yes | Zotero API key, sent only to api.zotero.org |
-| `ZOTERO_USER_ID` | no | no | Your numeric Zotero user id, used in paths like /users/<id>/items |
-| `ZOTERO_GROUP_ID` | no | no | A numeric Zotero group id, used in paths like /groups/<id>/items |
+| `ZOTERO_USER_ID` | no | no | Legacy setting. Supply your numeric user ID in the tool path. |
+| `ZOTERO_GROUP_ID` | no | no | Legacy setting. Supply the numeric group ID in the tool path. |
 | `ZOTERO_LOG_LEVEL` | no | no | Logging level |
 
-## How it protects your credentials
+## Privacy
 
-- Each credential is attached only to requests for its own target's host. A full URL
-  that names another host, a path starting with `//`, plain `http` and a redirect to
-  another host are all refused, so a prompt that names a URL cannot move a key off
-  the service it belongs to.
-- Reads use `GET`, or `POST` on the routes declared as reads. Writes go through a
-  separate tool that Biorouter asks you to approve every time, and only to declared
-  routes.
-- The extension never runs a local command. Use Biorouter's Developer shell for that.
-- Credential values never appear in tool results, error messages or logs.
+- API calls send the requested path, query parameters and any write body to `https://api.zotero.org`. The extension identifies itself as `biorouter-zotero` in its User-Agent.
+- Configure the key in the extension settings. It is sent in the `Zotero-API-Key` header over HTTPS to the declared origin. The client ignores proxy settings from the environment and refuses redirects to other origins. Tool results omit refused redirect locations, which can contain signed attachment URLs.
+- The HTTP kit redacts the configured credential from returned responses and errors and suppresses HTTP request logging. Zotero library data returned by a tool is available to the calling assistant.
+- The extension runs no local commands.
 
 ## Develop and release
 

@@ -2,6 +2,7 @@ Zotero Library
 Copyright 2026 Baranzini Lab, University of California, San Francisco
 
 Licensed under the Apache License, Version 2.0.
+Made by the Baranzini Lab (Wanjun Gu, UCSF).
 
 Built with the Biorouter BRXT adapter kit 1.0.1 (Apache-2.0), whose
 files are vendored under src/zoteroagent/_kit/ and tests/kit_testing/.

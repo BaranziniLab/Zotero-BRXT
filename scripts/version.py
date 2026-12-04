@@ -20,11 +20,18 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 
 
+def _read_source(root: Path, path: Path) -> str:
+    if not path.resolve().is_relative_to(root):
+        raise SystemExit(f"{path.relative_to(root)} resolves outside the repository.")
+    return path.read_text(encoding="utf-8")
+
+
 def bump(root: Path, version: str) -> str:
     if not VERSION.fullmatch(version):
         raise SystemExit("Use MAJOR.MINOR.PATCH, for example 0.3.0.")
+    root = root.resolve()
     manifest_path = root / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest = json.loads(_read_source(root, manifest_path))
     old = manifest["version"]
     if tuple(map(int, version.split("."))) <= tuple(map(int, old.split("."))):
         raise SystemExit(f"{version} does not move forward from {old}.")
@@ -34,14 +41,17 @@ def bump(root: Path, version: str) -> str:
         (root / "src" / package / "__init__.py", r'(?m)^__version__ = "[^"]+"', f'__version__ = "{version}"'),
         (root / "README.md", r"Current version: \*\*\d+\.\d+\.\d+\*\*", f"Current version: **{version}**"),
     ]
+    updates = {}
     for path, pattern, replacement in edits:
-        text = path.read_text(encoding="utf-8")
+        text = _read_source(root, path)
         new, count = re.subn(pattern, replacement, text, count=1)
         if count != 1:
             raise SystemExit(f"{path.relative_to(root)} has no version line to move.")
-        path.write_text(new, encoding="utf-8")
+        updates[path] = new
     manifest["version"] = version
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    updates[manifest_path] = json.dumps(manifest, indent=2) + "\n"
+    for path, new in updates.items():
+        path.write_text(new, encoding="utf-8")
     return old
 
 
