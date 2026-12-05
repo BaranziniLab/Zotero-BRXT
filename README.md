@@ -4,7 +4,7 @@ A Biorouter extension for Zotero.
 
 Read Zotero libraries, collections, items and tags through the Zotero web API, and create items or collections. Your key goes only to api.zotero.org.
 
-Current version: **0.2.1**
+Current version: **0.2.2**
 
 This is a Biorouter extension (a `.brxt` bundle) built on the BRXT adapter kit
 1.0.1. Install it from BAAM in Biorouter, or download `zoteroagent.brxt` from

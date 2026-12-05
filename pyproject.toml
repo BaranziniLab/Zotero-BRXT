@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "zoteroagent"
-version = "0.2.1"
+version = "0.2.2"
 description = "Read Zotero libraries, collections, items and tags through the Zotero web API, and add items or collections with approval. Your key goes only to api.zotero.org."
 readme = "README.md"
 license = {text = "Apache-2.0"}
