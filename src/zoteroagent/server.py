@@ -45,9 +45,15 @@ class ZoteroHttpClient(SafeHttpClient):
             request_path(path, query)
         except ValueError as exc:
             raise RequestRefused(str(exc)) from None
-        result = super().read(
-            target_name, path, query=query, json_body=json_body, accept=accept, timeout_s=timeout_s
-        )
+        try:
+            result = super().read(
+                target_name, path, query=query, json_body=json_body, accept=accept, timeout_s=timeout_s
+            )
+        except RequestRefused as exc:
+            legacy = "use the write tool, which asks the person first."
+            if legacy not in str(exc):
+                raise
+            raise RequestRefused(str(exc).replace(legacy, f"use the write tool. {WRITE_PERMISSION}")) from None
         return _without_redirect_location(result)
 
     def write(self, target_name, method, path, *, query=None, json_body=None, accept=None, timeout_s=None):

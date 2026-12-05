@@ -126,6 +126,18 @@ class ZoteroClientWiring(unittest.TestCase):
                 client.read("zotero", "https://other.example/users/123/items")
         send.assert_not_called()
 
+    def test_legacy_write_route_refusal_uses_permission_modes(self):
+        from zoteroagent._kit.safe_http import RequestRefused, SafeHttpClient
+        from zoteroagent.server import ZoteroHttpClient, load_spec
+
+        client = ZoteroHttpClient(load_spec().targets, user_agent="unit-test", trust_env=False)
+        refusal = RequestRefused("If this is a change, use the write tool, which asks the person first.")
+        with (
+            patch.object(SafeHttpClient, "read", side_effect=refusal),
+            self.assertRaisesRegex(RequestRefused, "Completely Autonomous runs the tool without asking"),
+        ):
+            client.read("zotero", "/users/123/items")
+
     def test_client_validates_before_calling_kit_and_filters_redirect_location(self):
         from httpx import Response, URL
 
