@@ -6,6 +6,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 _CREATE_PATH = re.compile(r"/?(?:users|groups)/[1-9][0-9]*/(?:items|collections)/?")
 _MAX_PATH_LENGTH = 4096
+_CREDENTIAL_QUERY_NAMES = {"authorization", "key", "zotero-api-key"}
 
 
 def request_path(path: str, query: Mapping[str, object] | None) -> str:
@@ -17,8 +18,9 @@ def request_path(path: str, query: Mapping[str, object] | None) -> str:
         parts = urlsplit(path)
     except ValueError:
         raise ValueError("path must be a valid Zotero path or URL.") from None
-    if any(key.lower() == "key" for key, _ in parse_qsl(parts.query, keep_blank_values=True)) or (
-        query and any(isinstance(key, str) and key.lower() == "key" for key in query)
+    if any(key.lower() in _CREDENTIAL_QUERY_NAMES for key, _ in parse_qsl(parts.query, keep_blank_values=True)) or (
+        isinstance(query, Mapping)
+        and any(isinstance(key, str) and key.lower() in _CREDENTIAL_QUERY_NAMES for key in query)
     ):
         raise ValueError("Set the Zotero API key in the extension settings.")
     return parts.path

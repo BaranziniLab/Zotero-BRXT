@@ -40,6 +40,10 @@ class ZoteroPolicy(unittest.TestCase):
         for path, query in (
             ("/users/123/items", {"key": "example-value"}),
             ("https://api.zotero.org/users/123/items?key=example-value", None),
+            ("/users/123/items?%4bEy=example-value", None),
+            ("/users/123/items?Zotero-API-Key=example-value", None),
+            ("/users/123/items", {"zotero-api-key": "example-value"}),
+            ("/users/123/items", {"Authorization": "example-value"}),
         ):
             with self.subTest(path=path, query=query):
                 with self.assertRaisesRegex(ValueError, r"^Set the Zotero API key in the extension settings\.$"):
@@ -97,16 +101,49 @@ class ZoteroClientWiring(unittest.TestCase):
         self.assertTrue(client.call_args.kwargs["user_agent"].startswith(f"biorouter-zotero/{__version__} "))
         self.assertIs(build.call_args.kwargs["client"], client.return_value)
 
+    def test_advertised_write_retains_destructive_annotation_and_describes_permission_modes(self):
+        import asyncio
+
+        from zoteroagent.server import create_server
+
+        mcp = create_server()
+        write = asyncio.run(mcp.get_tool("zotero_write"))
+        self.assertIsNotNone(write)
+        self.assertTrue(write.annotations.destructiveHint)
+        self.assertFalse(write.annotations.readOnlyHint)
+        for text in (mcp.instructions, write.description):
+            self.assertIn("Completely Autonomous", text)
+            self.assertIn("Always allow", text)
+            self.assertNotIn("before every", text)
+
+    def test_other_origin_is_refused_before_transport(self):
+        from zoteroagent._kit.safe_http import RequestRefused
+        from zoteroagent.server import ZoteroHttpClient, load_spec
+
+        client = ZoteroHttpClient(load_spec().targets, user_agent="unit-test", trust_env=False)
+        with patch.object(client, "_send") as send:
+            with self.assertRaises(RequestRefused):
+                client.read("zotero", "https://other.example/users/123/items")
+        send.assert_not_called()
+
     def test_client_validates_before_calling_kit_and_filters_redirect_location(self):
+        from httpx import Response, URL
+
         from zoteroagent._kit.safe_http import RequestRefused, SafeHttpClient
         from zoteroagent.server import ZoteroHttpClient, load_spec
 
         client = ZoteroHttpClient(load_spec().targets, user_agent="unit-test", trust_env=False)
-        result = {
-            "status_code": 302,
-            "redirect_refused": {"to_origin": "https://storage.example"},
-            "headers": {"location": "https://storage.example/file?signature=example", "content-type": "text/plain"},
-        }
+        result = client._result(
+            load_spec().targets[0],
+            "GET",
+            URL("https://api.zotero.org/users/123/items/ABCDEFGH/file"),
+            Response(302, headers={"Location": "https://storage.example/file", "Content-Type": "text/plain"}),
+            b"",
+            False,
+            [],
+            redirect_refused={"to_origin": "https://storage.example"},
+        )
+        self.assertIn("location", result["headers"])
         with patch.object(SafeHttpClient, "read", return_value=result) as read:
             with self.assertRaises(RequestRefused):
                 client.read("zotero", "/users/123/items", query={"key": "example-value"})
