@@ -4,12 +4,15 @@
   "service_title": "Zotero",
   "kind": "adapter",
   "log_level_env": "ZOTERO_LOG_LEVEL",
-  "instructions": "ZoteroAgent reaches the Zotero Web API. Paths name the library: /users/<id>/items or /groups/<id>/items. Public libraries and groups read without a key. Only creating items and collections is offered for writes; editing and deleting are not.",
+  "instructions": "Zotero Library calls the Zotero Web API. Put the numeric library ID in the path, for example /users/123/items or /groups/123/items. Public libraries and groups can be read without a key. Set any API key in the extension settings. To create items or collections, pass an array of new objects and omit their top-level key and version fields.",
   "targets": [
     {
       "name": "zotero",
       "title": "Zotero Web API v3",
       "base_url": "https://api.zotero.org",
+      "headers": {
+        "Zotero-API-Version": "3"
+      },
       "credential": {
         "env": "ZOTERO_API_KEY",
         "scheme": "header",
@@ -43,7 +46,7 @@
       ],
       "documentation": "https://www.zotero.org/support/dev/web_api/v3/start",
       "examples": [
-        "/users/ID/items"
+        "/users/123/items"
       ]
     }
   ],

@@ -2,22 +2,23 @@
 
 A Biorouter extension for Zotero.
 
-Read Zotero libraries, collections, items and tags through the Zotero web API, and add items or collections with approval. Your key goes only to api.zotero.org.
+Read Zotero libraries, collections, items and tags through the Zotero web API, and create items or collections. Your key goes only to api.zotero.org.
 
-Current version: **0.2.1**
+Current version: **0.2.2**
 
 This is a Biorouter extension (a `.brxt` bundle) built on the BRXT adapter kit
-1.0.1. Install it from BAAM in Biorouter, or from a file:
+1.0.1. Install it from BAAM in Biorouter, or download `zoteroagent.brxt` from
+the release and install the file.
 
 ```bash
-biorouter extension install dist/zoteroagent.brxt
+biorouter extension install ./zoteroagent.brxt
 ```
 
 ## Tools
 
-- `zotero_status`: shows which targets are configured, their routes and which settings are present. It never shows a value and makes no network call.
-- `zotero_get`: reads from a target. It sends `GET`, or `POST` on routes declared as reads, and is marked read only, so Biorouter's Smart approval runs it without asking.
-- `zotero_write`: changes data on a declared write route. It is marked destructive, so Biorouter asks you before every call.
+- `zotero_status` shows the target, its routes and whether an API key is configured. It makes no network call.
+- `zotero_get` sends `GET` to the Zotero Web API. Biorouter's Smart approval runs it without asking.
+- `zotero_write` creates items or collections on the four routes below. Approval depends on your Biorouter permission mode. Manual and Smart approval ask unless you chose Always allow. Completely Autonomous runs the tool without asking.
 
 ## Targets
 
@@ -25,26 +26,32 @@ biorouter extension install dist/zoteroagent.brxt
 | --- | --- | --- | --- | --- |
 | `zotero` | `https://api.zotero.org` | `ZOTERO_API_KEY` (header, optional) | GET `/**` | POST `/users/*/items`, POST `/users/*/collections`, POST `/groups/*/items`, POST `/groups/*/collections` |
 
+Put the numeric library ID in the path, for example `/users/123/items` or
+`/groups/123/collections`. For writes, pass a nonempty JSON array of new
+objects. Omit each object's top-level `key` and `version` fields.
+
 ## Settings
 
 | Variable | Required | Secret | Purpose |
 | --- | --- | --- | --- |
 | `ZOTERO_API_KEY` | no | yes | Zotero API key, sent only to api.zotero.org |
-| `ZOTERO_USER_ID` | no | no | Your numeric Zotero user id, used in paths like /users/<id>/items |
-| `ZOTERO_GROUP_ID` | no | no | A numeric Zotero group id, used in paths like /groups/<id>/items |
+| `ZOTERO_USER_ID` | no | no | Legacy setting. Supply your numeric user ID in the tool path. |
+| `ZOTERO_GROUP_ID` | no | no | Legacy setting. Supply the numeric group ID in the tool path. |
 | `ZOTERO_LOG_LEVEL` | no | no | Logging level |
 
-## How it protects your credentials
+## Privacy
 
-- Each credential is attached only to requests for its own target's host. A full URL
-  that names another host, a path starting with `//`, plain `http` and a redirect to
-  another host are all refused, so a prompt that names a URL cannot move a key off
-  the service it belongs to.
-- Reads use `GET`, or `POST` on the routes declared as reads. Writes go through a
-  separate tool that Biorouter asks you to approve every time, and only to declared
-  routes.
-- The extension never runs a local command. Use Biorouter's Developer shell for that.
-- Credential values never appear in tool results, error messages or logs.
+- API calls send the requested path, query parameters and any write body to `https://api.zotero.org`. The extension identifies itself as `biorouter-zotero` in its User-Agent.
+- Configure the key in the extension settings. It is sent in the `Zotero-API-Key` header over HTTPS to the declared origin. The client ignores proxy settings from the environment and refuses redirects to other origins. Tool results omit refused redirect locations, which can contain signed attachment URLs.
+- The HTTP kit redacts the configured credential from returned responses and errors and suppresses HTTP request logging. Zotero library data returned by a tool is available to the calling assistant.
+- The extension runs no local commands.
+
+## Known gaps
+
+- The vendored kit 1.0.1 follows same-origin redirects without revalidating each hop against the declared routes.
+- The kit applies network operation timeouts that can exceed the stated total `timeout_s`.
+- How Zotero's automated-access terms apply to this Web API integration remains unresolved.
+- Keep secrets out of all tool arguments. The extension protects the configured key and blocks known credential query names.
 
 ## Develop and release
 
@@ -79,7 +86,7 @@ Original work of the Baranzini Lab.
 
 | Data or service | Kind | Provider | Terms | How it is used | Citation |
 | --- | --- | --- | --- | --- | --- |
-| [Zotero Web API (api.zotero.org)](https://api.zotero.org) | service | Corporation for Digital Scholarship | The Corporation for Digital Scholarship publishes the [Zotero Terms of Service](https://www.zotero.org/support/terms/terms_of_service) (effective 2014-10-07, page updated 2026-06-13). Section 6(h) restricts automated access. Zotero separately documents [Web API v3](https://www.zotero.org/support/dev/web_api/v3/). How section 6(h) applies to this extension’s use of that API remains unresolved. | Reads use zotero_get. Writes to add items or collections use zotero_write and require approval in Biorouter for each call. The extension uses the person’s API key when configured. |  |
+| [Zotero Web API (api.zotero.org)](https://api.zotero.org) | service | Corporation for Digital Scholarship | The Corporation for Digital Scholarship publishes the [Zotero Terms of Service](https://www.zotero.org/support/terms/terms_of_service) (effective 2014-10-07, page updated 2026-06-13). Section 6(h) restricts automated access. Zotero separately documents [Web API v3](https://www.zotero.org/support/dev/web_api/v3/). How section 6(h) applies to this extension’s use of that API remains unresolved. | Reads use zotero_get. Writes to add items or collections use zotero_write under the user's Biorouter permission mode. The extension uses the person’s API key when configured. |  |
 
 ### Earlier versions
 
